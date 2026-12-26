@@ -1,0 +1,23 @@
+# Fly.io config for BearTasks
+
+app = 'beartasks'
+primary_region = 'ord'
+
+[build]
+  # NEXT_PUBLIC_* values are baked into the client bundle at build time.
+  # These are public-by-design (anon key is RLS-guarded); there are no
+  # server secrets in this app.
+  [build.args]
+    NEXT_PUBLIC_SUPABASE_URL = "https://lrufhxysqcrmthqzyqwq.supabase.co"
+    NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxydWZoeHlzcWNybXRocXp5cXdxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY1NTY2NzYsImV4cCI6MjEwMjEzMjY3Nn0.WZzz__zCPyVKWiWaQbOHnqtbZxDxsH_UP8UNFNUyrow"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '512mb'
