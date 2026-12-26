@@ -1,5 +1,6 @@
-import type { Attachment, MyTask, Person, Priority, TagRow, Task } from "@/types/pm";
+import type { Attachment, CalendarTask, MyTask, Person, Priority, TagRow, Task } from "@/types/pm";
 import type { Database } from "@/types/database";
+import { endPosition } from "@/lib/tasks";
 import { check, checkDeleted, fetchAll, type Client } from "./client";
 
 const TASK_SELECT = `*,
@@ -63,12 +64,60 @@ export async function listMyTasks(db: Client, userId: string): Promise<MyTask[]>
   );
 }
 
+const CALENDAR_SELECT = `id, title, start_date, due_date, completed_at, space_id,
+  status:pm_statuses!inner (name, color),
+  assignees:pm_task_assignees (user_id),
+  list:pm_lists!inner (name, archived_at, space:pm_spaces!inner (name, color, archived_at))`;
+
+type RawCalendarTask = Omit<CalendarTask, "assigneeIds"> & { assignees: { user_id: string }[] };
+
+/** Tasks touching a range of days, plus open ones with no date yet, from every active list. */
+export async function listCalendarTasks(db: Client, first: string, last: string): Promise<CalendarTask[]> {
+  const base = () =>
+    db
+      .from("pm_tasks")
+      .select(CALENDAR_SELECT)
+      .is("archived_at", null)
+      .is("list.archived_at", null)
+      .is("list.space.archived_at", null);
+  const [dated, undated] = await Promise.all([
+    fetchAll<RawCalendarTask>("load calendar", (from, to) =>
+      base()
+        // either date may be missing: it then counts as the other one
+        .or(`start_date.lte.${last},and(start_date.is.null,due_date.lte.${last})`)
+        .or(`due_date.gte.${first},and(due_date.is.null,start_date.gte.${first})`)
+        .order("id")
+        .range(from, to),
+    ),
+    fetchAll<RawCalendarTask>("load calendar", (from, to) =>
+      base()
+        .is("start_date", null)
+        .is("due_date", null)
+        .is("completed_at", null)
+        .is("parent_id", null)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  return [...dated, ...undated].map(({ assignees, ...task }) => ({ ...task, assigneeIds: assignees.map((a) => a.user_id) }));
+}
+
 export interface NewTask {
   listId: string;
   title: string;
   statusId?: string;
   parentId?: string;
-  position: number;
+  /** left out: goes last */
+  position?: number;
+  dueDate?: string;
+}
+
+async function lastPosition(db: Client, listId: string): Promise<number> {
+  const { data, error } = await db
+    .from("pm_tasks").select("position").eq("list_id", listId).order("position", { ascending: false }).limit(1);
+  check(error, "create task");
+  return endPosition(data!);
 }
 
 export async function createTask(db: Client, input: NewTask): Promise<Task> {
@@ -78,7 +127,8 @@ export async function createTask(db: Client, input: NewTask): Promise<Task> {
     list_id: input.listId,
     title: input.title.trim(),
     parent_id: input.parentId ?? null,
-    position: input.position,
+    position: input.position ?? (await lastPosition(db, input.listId)),
+    due_date: input.dueDate ?? null,
     ...(input.statusId ? { status_id: input.statusId } : {}),
   } as Database["public"]["Tables"]["pm_tasks"]["Insert"];
   const { data, error } = await db.from("pm_tasks").insert(row).select(TASK_SELECT).single();

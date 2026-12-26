@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Archive, CircleCheckBig, Folder, Inbox, List, LogOut, Plus } from "lucide-react";
+import { Archive, CalendarDays, CircleCheckBig, Folder, Inbox, List, LogOut, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { ListRow, SpaceTree } from "@/types/pm";
 import { createClient } from "@/lib/supabase/client";
@@ -71,6 +71,11 @@ export function AppSidebar({ spaces }: { spaces: SpaceTree[] }) {
             <SidebarMenuItem>
               <SidebarMenuButton isActive={pathname === "/"} render={<Link href="/" onClick={close} />}>
                 <CircleCheckBig /> <span>My tasks</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton isActive={pathname === "/calendar"} render={<Link href="/calendar" onClick={close} />}>
+                <CalendarDays /> <span>Calendar</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>

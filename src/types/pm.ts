@@ -52,6 +52,15 @@ export interface MyTask extends Pick<TaskRow, "id" | "title" | "due_date"> {
   list: { id: string; name: string; space: Pick<SpaceRow, "name" | "color"> };
 }
 
+/** What the calendar draws for a task. */
+export interface CalendarTask extends Pick<TaskRow, "id" | "title" | "start_date" | "due_date" | "completed_at" | "space_id"> {
+  status: Pick<StatusRow, "name" | "color">;
+  list: { name: string; space: Pick<SpaceRow, "name" | "color"> };
+  assigneeIds: string[];
+}
+
+export type Milestone = Tables["pm_milestones"]["Row"] & { space: Pick<SpaceRow, "name" | "color"> | null };
+
 export interface SpaceTree extends SpaceRow {
   folders: FolderRow[];
   lists: ListRow[];

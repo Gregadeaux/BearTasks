@@ -7,6 +7,7 @@ roles and admin approval are shared.
 - Spaces → folders → lists → tasks → subtasks
 - List and board views, with statuses you can change per space
 - Assignees, dates, priority, tags, files, comments with @mentions
+- Calendar with drag to reschedule, and milestones for the team or one space
 - My tasks, and an inbox for assignments, mentions and comments
 
 ## Roles
